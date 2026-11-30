@@ -1,0 +1,142 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+|--------------------------------------------------------------------------
+| Base layer — global, accessibility-critical defaults
+|--------------------------------------------------------------------------
+| These rules apply once and are inherited by every screen, which is the
+| only reliable way to guarantee the AGENTS.md "MUST" rules hold everywhere.
+*/
+@layer base {
+    :root {
+        /*
+         * The paper tone is exposed as a variable because CSS-generated
+         * details (the receipt's perforation notches) need to punch through
+         * to the exact same colour as the panel behind them.
+         */
+        --paper: #f4efe3;
+    }
+
+    html {
+        /* Matches the brand tint so the tap flash doesn't look foreign. */
+        -webkit-tap-highlight-color: rgb(5 150 105 / 0.12);
+        scroll-behavior: smooth;
+    }
+
+    body {
+        @apply bg-slate-50 text-slate-900 antialiased;
+    }
+
+    /*
+     * Alpine's x-cloak: hides an element until Alpine has initialised, so
+     * collapsible panels never flash open on first paint.
+     */
+    [x-cloak] {
+        display: none !important;
+    }
+
+    /*
+     * One visible focus treatment for every interactive element.
+     * :focus-visible shows the ring for keyboard users but not for mouse
+     * clicks, and the 2px offset keeps it clear of the element's border.
+     * Never use `outline: none` without a replacement like this.
+     */
+    :focus-visible {
+        outline: 2px solid theme('colors.brand.600');
+        outline-offset: 2px;
+    }
+
+    /*
+     * Sticky headers must never cover a heading that was jumped to, and
+     * text-wrap: balance avoids single-word widows in page titles.
+     */
+    :where(h1, h2, h3, h4, h5, h6) {
+        scroll-margin-top: 6rem;
+        text-wrap: balance;
+    }
+
+    /*
+     * Respect the OS "reduce motion" setting. Transitions become effectively
+     * instant rather than being removed, so state changes stay understandable.
+     */
+    @media (prefers-reduced-motion: reduce) {
+        html {
+            scroll-behavior: auto;
+        }
+
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+@layer components {
+    /*
+     * Skip link: the first focusable element on every page. It is visually
+     * hidden until focused, then pinned to the top-left corner.
+     */
+    .skip-link {
+        @apply sr-only;
+    }
+
+    .skip-link:focus-visible {
+        @apply not-sr-only fixed left-4 top-4 z-[100] rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-lg;
+    }
+
+    /* Shared surface for cards and panels. */
+    .card {
+        @apply rounded-xl border border-slate-200 bg-white shadow-card;
+    }
+
+    /*
+     * Faint ledger rules behind the brand panel. Pure CSS keeps it crisp at
+     * any zoom level and costs nothing to load.
+     */
+    .ledger-grid {
+        background-image:
+            linear-gradient(to right, rgb(15 23 42 / 0.045) 1px, transparent 1px),
+            linear-gradient(to bottom, rgb(15 23 42 / 0.045) 1px, transparent 1px);
+        background-size: 28px 28px;
+    }
+
+    /*
+     * Receipt perforation: paper-coloured circles punch into a white strip,
+     * reading as a torn bottom edge. The colour comes from --paper so it
+     * matches whatever surface the receipt sits on.
+     */
+    .receipt-perforation {
+        background-image: radial-gradient(circle at 7px 0, var(--paper) 6px, transparent 6.5px);
+        background-size: 14px 12px;
+        background-repeat: repeat-x;
+    }
+
+    /* Navigation item in the desktop sidebar. */
+    .sidebar-link {
+        @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition-colors duration-150 hover:bg-white/5 hover:text-white;
+    }
+
+    .sidebar-link[aria-current='page'] {
+        @apply bg-brand-500/15 text-white;
+    }
+
+    .sidebar-link[aria-disabled='true'] {
+        @apply cursor-not-allowed text-slate-500 hover:bg-transparent hover:text-slate-500;
+    }
+}
+
+@layer utilities {
+    /*
+     * Use for every number that is compared vertically (money, quantities,
+     * counts). Tabular figures keep columns from jittering between rows.
+     */
+    .nums {
+        font-variant-numeric: tabular-nums;
+    }
+}

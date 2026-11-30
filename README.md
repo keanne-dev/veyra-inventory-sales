@@ -1,0 +1,105 @@
+# Veyra
+
+> Inventory & sales management for small businesses.
+
+**Status: early development.** Milestone 1 (authentication + design system) is complete.
+Products, stock, sales and reporting are next.
+
+![Veyra sign-in screen](docs/screenshots/login.jpg)
+
+## What is Veyra?
+
+Veyra gives a small business owner one place to manage products, suppliers,
+stock and sales — and the numbers that come out of them.
+
+It is built as a realistic, production-minded portfolio project: real auth,
+a documented data model, tests, and an accessible interface.
+
+## Features
+
+### Available
+
+- Email/password authentication, password reset, profile management
+- Responsive app shell (desktop sidebar, mobile navigation)
+- Accessible component layer (focus management, live regions, 44px targets)
+- Seeded demo account for instant exploration
+
+### Planned
+
+- [ ] Businesses with owner/manager/staff roles
+- [ ] Categories and products (SKU, barcode, cost, price, reorder level)
+- [ ] Append-only stock ledger with adjustments and history
+- [ ] Sales entry with automatic stock deduction and voiding
+- [ ] Suppliers and purchase receiving
+- [ ] Dashboard and reports (revenue, profit, low stock, top products)
+
+## Tech stack
+
+| Layer     | Choice                     |
+| --------- | -------------------------- |
+| Framework | Laravel 12 (PHP 8.2+)      |
+| Frontend  | Blade, Tailwind CSS 3, Alpine.js |
+| Database  | MySQL / MariaDB            |
+| Auth      | Laravel Breeze             |
+| Build     | Vite                       |
+| Tests     | PHPUnit                    |
+
+## Getting started
+
+```bash
+# 1. Install dependencies
+composer install
+npm install
+
+# 2. Environment
+cp .env.example .env
+php artisan key:generate
+
+# 3. Create the database (MySQL)
+mysql -u root -e "CREATE DATABASE veyra CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+
+# 4. Migrate and seed the demo account
+php artisan migrate --seed
+
+# 5. Build assets and run
+npm run build
+php artisan serve
+```
+
+Open http://localhost:8000.
+
+### Demo account
+
+| Email            | Password   |
+| ---------------- | ---------- |
+| `demo@veyra.app` | `password` |
+
+Created by `DatabaseSeeder`. The sign-in screen also offers a one-click
+“Fill demo login” button.
+
+## Design notes
+
+- **Money is stored in minor units** (integer cents), never floats.
+- **Stock will be a ledger, not a column** — an append-only `stock_movements`
+  table makes history and reporting correct by construction.
+- **Accessibility is part of the build**: one global `:focus-visible` ring,
+  skip links, polite live regions, reduced-motion support and contrast-checked
+  colours. The sign-in screen scores 100 on Lighthouse accessibility.
+- **Multi-business from the start** — every domain table will hang off a
+  `business_id`, so tenant scoping is never bolted on later.
+
+## Roadmap
+
+- [x] Laravel scaffold, auth, database
+- [x] Design tokens and accessible component layer
+- [x] App shell and redesigned sign-in
+- [ ] Products and categories
+- [ ] Stock ledger
+- [ ] Sales and dashboard
+- [ ] Suppliers and purchases
+- [ ] Reports and CSV export
+- [ ] Feature tests for stock/sales invariants
+
+## License
+
+MIT — see [LICENSE](LICENSE).
