@@ -210,8 +210,7 @@ class ProductTest extends TestCase
 
         $this->actingAs($lone)
             ->get(route('products.index'))
-            ->assertRedirect(route('dashboard'))
-            ->assertSessionHas('status');
+            ->assertRedirect(route('business.create'));
     }
 
     /** Creates a product for an arbitrary business by setting tenant context. */

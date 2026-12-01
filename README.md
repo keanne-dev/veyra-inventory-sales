@@ -31,6 +31,7 @@ a documented data model, tests, and an accessible interface.
 
 - Email/password authentication, password reset, email verification plumbing
 - Multi-tenant from the root: businesses, membership and owner/manager/staff roles
+- Business onboarding: a new account names its business, picks currency and timezone, and becomes its owner
 - Tenant-scoped queries that fail closed, with a documented [data model](docs/erd.md)
 - Product catalogue: SKU, barcode, cost, price, reorder level, active/inactive
 - Categories per business, with product counts and safe deletion
@@ -44,7 +45,7 @@ a documented data model, tests, and an accessible interface.
 
 ### Planned
 
-- [ ] Business creation and switching in the UI
+- [ ] Creating additional businesses and switching between them
 - [ ] Append-only stock ledger with adjustments and history
 - [ ] Sales entry with automatic stock deduction and voiding
 - [ ] Suppliers and purchase receiving
@@ -123,6 +124,7 @@ Created by `DatabaseSeeder`. The sign-in screen also offers a one-click
 - [x] App shell and redesigned sign-in
 - [x] Profile & settings, branded error pages
 - [x] Businesses, membership and tenant scoping
+- [x] Business onboarding for new accounts
 - [x] Products and categories
 - [ ] Stock ledger
 - [ ] Sales and dashboard

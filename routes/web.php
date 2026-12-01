@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
@@ -24,6 +25,15 @@ Route::get('/dashboard', function () {
  * a business yet, so every controller below can assume a tenant exists.
  * Authorization (which role may do what) is handled by policies.
  */
+/* 
+ * Onboarding. Kept outside the `business` middleware group: it is the screen
+ * that creates the business every other domain route requires.
+ */
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/business/create', [BusinessController::class, 'create'])->name('business.create');
+    Route::post('/business', [BusinessController::class, 'store'])->name('business.store');
+});
+
 Route::middleware(['auth', 'verified', 'business'])->group(function () {
     Route::resource('products', ProductController::class)->except(['show']);
 

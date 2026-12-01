@@ -92,6 +92,11 @@ a business. A global scope (`App\Models\Scopes\BusinessScope`) restricts every
 query to the current business and fails closed when no business is resolved,
 so a missing context returns nothing rather than everything.
 
+**Creating a business makes you its owner, atomically.**
+The business row and the owner membership are written in one transaction
+(`BusinessController@store`), so a business can never exist without an owner,
+and there is no role-assignment endpoint to abuse later.
+
 The tenant is resolved lazily (`App\Support\CurrentBusiness`), not only in
 middleware. Route model binding runs before middleware appended to Laravel's
 `web` group, so resolving on first read is what keeps `DELETE /products/5`

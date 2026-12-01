@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * A freshly registered user has no business yet. Rather than letting the
  * product screen render an empty shell and 404 on every form submission, send
- * them back to the dashboard, which explains the next step.
+ * them straight to the screen that fixes it.
  *
  * Only the *absence* of a business is handled here. Whether the user's role
  * allows an action is the policy's job.
@@ -24,9 +24,11 @@ final class EnsureCurrentBusiness
     public function handle(Request $request, Closure $next): Response
     {
         if (! $this->currentBusiness->has()) {
-            return redirect()
-                ->route('dashboard')
-                ->with('status', 'Create a business before managing products.');
+            /*
+             * No status flash: the onboarding screen already explains itself,
+             * and a green "success" banner for a redirect would be misleading.
+             */
+            return redirect()->route('business.create');
         }
 
         return $next($request);

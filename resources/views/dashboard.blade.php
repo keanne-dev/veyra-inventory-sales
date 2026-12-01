@@ -78,8 +78,10 @@
             </section>
         @else
             {{--
-                No business yet is a designed state, not an error. Creating a
-                business is the next feature, so the badge says so honestly.
+                No business yet is a designed state, not an error. The action
+                goes to the onboarding screen rather than explaining that the
+                feature is "next" — this is the one place where the next step
+                must be one click away.
             --}}
             <x-empty-state
                 icon="store"
@@ -87,7 +89,10 @@
                 description="A business holds your products, suppliers and sales. Create one to get started."
             >
                 <x-slot name="action">
-                    <x-badge variant="info">Business setup is next</x-badge>
+                    <x-button :href="route('business.create')" size="sm">
+                        <x-icon name="plus" class="h-4 w-4" />
+                        Create business
+                    </x-button>
                 </x-slot>
             </x-empty-state>
         @endif
@@ -102,9 +107,9 @@
 
                 <ol class="mt-5 space-y-4">
                     @foreach ([
-                        ['title' => 'Create your business profile', 'body' => 'Set the business name, currency and timezone.', 'done' => $business !== null],
-                        ['title' => 'Add products and categories', 'body' => 'Import your catalogue or add items one at a time.', 'done' => $productCount > 0],
-                        ['title' => 'Record your first sale', 'body' => 'Stock levels update automatically on every sale.', 'done' => false],
+                        ['title' => 'Create your business profile', 'body' => 'Set the business name, currency and timezone.', 'done' => $business !== null, 'next' => $business === null],
+                        ['title' => 'Add products and categories', 'body' => 'Import your catalogue or add items one at a time.', 'done' => $productCount > 0, 'next' => $business !== null && $productCount === 0],
+                        ['title' => 'Record your first sale', 'body' => 'Stock levels update automatically on every sale.', 'done' => false, 'next' => false],
                     ] as $index => $step)
                         <li class="flex gap-3">
                             <span @class([
@@ -124,6 +129,20 @@
                             </div>
                             @if ($step['done'])
                                 <x-badge variant="success" class="ms-auto self-start">Done</x-badge>
+                            @elseif ($step['next'] && $business === null)
+                                <a
+                                    href="{{ route('business.create') }}"
+                                    class="ms-auto self-start rounded text-sm font-medium text-brand-700 underline-offset-4 hover:text-brand-800 hover:underline"
+                                >
+                                    Start
+                                </a>
+                            @elseif ($step['next'])
+                                <a
+                                    href="{{ route('products.create') }}"
+                                    class="ms-auto self-start rounded text-sm font-medium text-brand-700 underline-offset-4 hover:text-brand-800 hover:underline"
+                                >
+                                    Start
+                                </a>
                             @else
                                 <x-badge variant="neutral" class="ms-auto self-start">Soon</x-badge>
                             @endif

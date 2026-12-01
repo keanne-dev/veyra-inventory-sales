@@ -46,6 +46,11 @@ class RegisteredUserController extends Controller
 
         Auth::login($user);
 
-        return redirect(route('dashboard', absolute: false));
+        /*
+         * Land new accounts on onboarding rather than a dashboard that would
+         * say "no business yet". It is the only useful next step at this point.
+         */
+        return redirect(route('business.create', absolute: false))
+            ->with('status', 'Your account is ready. Name your business to get started.');
     }
 }
