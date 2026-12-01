@@ -2,8 +2,8 @@
 
 > Inventory & sales management for small businesses.
 
-**Status: early development.** Milestone 1 (authentication + design system) is complete.
-Products, stock, sales and reporting are next.
+**Status: early development.** Milestone 2 (multi-tenancy + product catalogue) is
+complete. Stock, sales and reporting are next.
 
 ![Veyra sign-in screen](docs/screenshots/login.jpg)
 
@@ -17,9 +17,13 @@ a documented data model, tests, and an accessible interface.
 
 ## Screenshots
 
-| Dashboard | Profile & settings |
+| Dashboard | Products |
 | --- | --- |
-| ![Dashboard](docs/screenshots/dashboard.jpg) | ![Profile & settings](docs/screenshots/settings.jpg) |
+| ![Dashboard](docs/screenshots/dashboard.jpg) | ![Products](docs/screenshots/products.jpg) |
+
+| Categories | Profile & settings |
+| --- | --- |
+| ![Categories](docs/screenshots/categories.jpg) | ![Profile & settings](docs/screenshots/settings.jpg) |
 
 ## Features
 
@@ -28,16 +32,19 @@ a documented data model, tests, and an accessible interface.
 - Email/password authentication, password reset, email verification plumbing
 - Multi-tenant from the root: businesses, membership and owner/manager/staff roles
 - Tenant-scoped queries that fail closed, with a documented [data model](docs/erd.md)
+- Product catalogue: SKU, barcode, cost, price, reorder level, active/inactive
+- Categories per business, with product counts and safe deletion
+- Search and category filters that live in the URL (shareable, back/forward friendly)
+- Role-aware UI: staff can browse the catalogue, managers and owners can change it
 - Responsive app shell (desktop sidebar, mobile navigation)
 - Profile & settings: name, email, password change, password-gated account deletion
 - Branded error pages (401, 403, 404, 419, 429, 500, 503)
 - Accessible component layer (focus management, live regions, 44px targets)
-- Seeded demo account for instant exploration
+- Seeded demo account with a 76-product catalogue for instant exploration
 
 ### Planned
 
 - [ ] Business creation and switching in the UI
-- [ ] Categories and products (SKU, barcode, cost, price, reorder level)
 - [ ] Append-only stock ledger with adjustments and history
 - [ ] Sales entry with automatic stock deduction and voiding
 - [ ] Suppliers and purchase receiving
@@ -89,12 +96,17 @@ Created by `DatabaseSeeder`. The sign-in screen also offers a one-click
 
 ## Design notes
 
-- **Money is stored in minor units** (integer cents), never floats.
+- **Money is stored in minor units** (integer centavos), never floats, and
+  parsed with string arithmetic (`App\Support\Money`) so `0.29` cannot become 28.
 - **Stock will be a ledger, not a column** — an append-only `stock_movements`
-  table makes history and reporting correct by construction.
+  table makes history and reporting correct by construction. That is why
+  `products` deliberately has no quantity column.
+- **SKUs are permanent identifiers.** The unique index includes soft-deleted
+  products, so removing a product never lets a later one silently inherit its
+  receipts.
 - **Accessibility is part of the build**: one global `:focus-visible` ring,
   skip links, polite live regions, reduced-motion support and contrast-checked
-  colours. The sign-in and settings screens both score 100 on Lighthouse
+  colours. The sign-in, settings and product screens score 100 on Lighthouse
   accessibility.
 - **App screens use native semantics where they exist** — the destructive
   "delete account" flow is a `<details>` disclosure with a password check, not
@@ -111,7 +123,7 @@ Created by `DatabaseSeeder`. The sign-in screen also offers a one-click
 - [x] App shell and redesigned sign-in
 - [x] Profile & settings, branded error pages
 - [x] Businesses, membership and tenant scoping
-- [ ] Products and categories
+- [x] Products and categories
 - [ ] Stock ledger
 - [ ] Sales and dashboard
 - [ ] Suppliers and purchases

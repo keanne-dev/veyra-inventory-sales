@@ -39,10 +39,37 @@ function setButtonLoading(button) {
     button.querySelector('[data-button-label]')?.classList.add('opacity-70');
 }
 
+/**
+ * Destructive forms declare `data-confirm="…"` instead of using inline
+ * `onsubmit` attributes. Asking here keeps the wording in one place and keeps
+ * Blade free of JavaScript.
+ *
+ * This listener is registered before the loading-state one below, so a
+ * cancelled confirmation also prevents the button from being disabled.
+ */
 document.addEventListener('submit', (event) => {
     const form = event.target;
 
     if (!(form instanceof HTMLFormElement)) {
+        return;
+    }
+
+    const message = form.dataset.confirm;
+
+    if (message && !window.confirm(message)) {
+        event.preventDefault();
+    }
+});
+
+document.addEventListener('submit', (event) => {
+    const form = event.target;
+
+    if (!(form instanceof HTMLFormElement)) {
+        return;
+    }
+
+    // A confirmation dialog may have cancelled this submit.
+    if (event.defaultPrevented) {
         return;
     }
 

@@ -11,6 +11,10 @@ erDiagram
     users ||--o{ business_user : "is a member of"
     businesses ||--o{ business_user : "has members"
 
+    businesses ||--o{ categories : "owns"
+    businesses ||--o{ products : "owns"
+    categories ||--o{ products : "groups"
+
     users {
         bigint id PK
         string name
@@ -39,6 +43,32 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+
+    categories {
+        bigint id PK
+        bigint business_id FK
+        string name
+        string description
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    products {
+        bigint id PK
+        bigint business_id FK
+        bigint category_id FK
+        string name
+        string sku
+        string barcode
+        text description
+        bigint price_minor
+        bigint cost_minor
+        int reorder_level
+        boolean is_active
+        timestamp deleted_at
+        timestamp created_at
+        timestamp updated_at
+    }
 ```
 
 ## Why this shape
@@ -56,22 +86,41 @@ authority in `App\Enums\Role`, rather than scattered magic integers.
 They are properties of the shop. A person running two shops in different
 countries gets the right currency on each.
 
-**Every future tenant table carries `business_id`.**
-Products, suppliers, sales and stock movements are all children of a business.
-A global scope (`App\Models\Scopes\BusinessScope`) restricts every query to the
-current business and fails closed when no business is resolved, so a missing
-context returns nothing rather than everything.
+**Every tenant table carries `business_id`.**
+Products, categories, suppliers, sales and stock movements are all children of
+a business. A global scope (`App\Models\Scopes\BusinessScope`) restricts every
+query to the current business and fails closed when no business is resolved,
+so a missing context returns nothing rather than everything.
+
+The tenant is resolved lazily (`App\Support\CurrentBusiness`), not only in
+middleware. Route model binding runs before middleware appended to Laravel's
+`web` group, so resolving on first read is what keeps `DELETE /products/5`
+from turning into a 404.
+
+**Uniqueness is per business, not global.**
+Two shops may both have a "Beverages" category or the SKU `LAMP-001`. The
+unique indexes are `(business_id, name)` and `(business_id, sku)`.
+
+**Products have no quantity column.**
+Stock is an append-only ledger. A cached quantity can disagree with its
+history; a derived one cannot. The cost of deriving it is an aggregate on the
+list page, which is the right trade for correctness.
+
+**Money is integer minor units.**
+`price_minor` / `cost_minor` hold centavos: ₱1,250.00 is `125000`. Floats
+cannot represent 0.10 exactly, and the error compounds the moment you sum a
+month of sales.
+
+**Deletes are soft, and SKUs stay reserved.**
+A deleted product may still be referenced by past sales, so `deleted_at` keeps
+the row. Because the unique index includes soft-deleted rows, a removed SKU
+can never be silently reused by a different product.
 
 ## What comes next
 
 | Table | Purpose |
 | --- | --- |
-| `categories` | Grouping for products, per business |
-| `products` | SKU, barcode, name, cost, price, reorder level |
 | `stock_movements` | Append-only ledger of every quantity change |
 | `suppliers` | Who products are bought from |
 | `purchases` / `purchase_items` | Receiving stock |
 | `sales` / `sale_items` | Sales, with stock deducted in the same transaction |
-
-Money is stored as integers in minor units (centavos), never floats. The
-`currency` column above is the unit those integers are expressed in.

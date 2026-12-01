@@ -4,6 +4,20 @@
      * Null is a valid state: a freshly registered account owns no business yet.
      */
     $business = auth()->user()?->currentBusiness();
+
+    /*
+     * Counts are real queries through the tenant scope, so the dashboard cannot
+     * claim products that belong to another business. Sales and stock stay at
+     * zero until those features exist — honest zeros, not decoration.
+     */
+    $productCount = $business ? App\Models\Product::query()->count() : 0;
+    $categoryCount = $business ? App\Models\Category::query()->count() : 0;
+    $currency = $business?->currency ?? 'PHP';
+
+    // Five most recent products, for the panel beside the checklist.
+    $recentProducts = $business
+        ? App\Models\Product::query()->with(['category', 'business'])->latest()->take(5)->get()
+        : collect();
 @endphp
 
 <x-app-layout>
@@ -39,10 +53,10 @@
 
                 @php
                     $metrics = [
-                        ['label' => 'Revenue today', 'value' => '₱0.00', 'hint' => 'No sales recorded yet', 'icon' => 'trend-up'],
-                        ['label' => 'Sales today', 'value' => '0', 'hint' => 'Waiting for your first sale', 'icon' => 'sales'],
-                        ['label' => 'Products', 'value' => '0', 'hint' => 'Add your catalogue next', 'icon' => 'products'],
-                        ['label' => 'Low stock', 'value' => '0', 'hint' => 'Nothing below reorder level', 'icon' => 'alert'],
+                        ['label' => 'Revenue today', 'value' => App\Support\Money::format(0, $currency), 'hint' => 'No sales recorded yet', 'icon' => 'trend-up'],
+                        ['label' => 'Sales today', 'value' => '0', 'hint' => 'Sales arrive with the till', 'icon' => 'sales'],
+                        ['label' => 'Products', 'value' => (string) $productCount, 'hint' => $categoryCount === 1 ? 'Across 1 category' : "Across {$categoryCount} categories", 'icon' => 'products'],
+                        ['label' => 'Low stock', 'value' => '0', 'hint' => 'Needs the stock ledger', 'icon' => 'alert'],
                     ];
                 @endphp
 
@@ -89,7 +103,7 @@
                 <ol class="mt-5 space-y-4">
                     @foreach ([
                         ['title' => 'Create your business profile', 'body' => 'Set the business name, currency and timezone.', 'done' => $business !== null],
-                        ['title' => 'Add products and categories', 'body' => 'Import your catalogue or add items one at a time.', 'done' => false],
+                        ['title' => 'Add products and categories', 'body' => 'Import your catalogue or add items one at a time.', 'done' => $productCount > 0],
                         ['title' => 'Record your first sale', 'body' => 'Stock levels update automatically on every sale.', 'done' => false],
                     ] as $index => $step)
                         <li class="flex gap-3">
@@ -118,19 +132,45 @@
                 </ol>
             </section>
 
-            {{-- Empty-state preview of the first real screen --}}
-            <section class="lg:col-span-2" aria-labelledby="inventory-heading">
-                <h2 id="inventory-heading" class="sr-only">Inventory</h2>
+            {{-- The catalogue at a glance: real rows once products exist. --}}
+            <section class="card p-5 lg:col-span-2" aria-labelledby="recent-heading">
+                <div class="flex items-baseline justify-between gap-3">
+                    <h2 id="recent-heading" class="text-base font-semibold text-slate-900">Recently added</h2>
+                    @if ($productCount > 0)
+                        <a
+                            href="{{ route('products.index') }}"
+                            class="rounded text-sm font-medium text-brand-700 underline-offset-4 hover:text-brand-800 hover:underline"
+                        >
+                            View all
+                        </a>
+                    @endif
+                </div>
 
-                <x-empty-state
-                    icon="products"
-                    title="No products yet"
-                    description="Your catalogue will appear here once you add your first product."
-                >
-                    <x-slot name="action">
-                        <x-badge variant="info">Product management is next</x-badge>
-                    </x-slot>
-                </x-empty-state>
+                @if ($recentProducts->isEmpty())
+                    <p class="mt-2 text-sm text-slate-500">
+                        Add your first product to start tracking stock and sales.
+                    </p>
+                    <x-button :href="route('products.create')" size="sm" class="mt-4">
+                        <x-icon name="plus" class="h-4 w-4" />
+                        Add a product
+                    </x-button>
+                @else
+                    <ul class="mt-3 divide-y divide-slate-100">
+                        @foreach ($recentProducts as $product)
+                            <li class="flex items-center justify-between gap-3 py-2.5">
+                                <div class="min-w-0">
+                                    <p class="truncate text-sm font-medium text-slate-900">{{ $product->name }}</p>
+                                    <p class="truncate text-xs text-slate-500">
+                                        {{ $product->category?->name ?? 'Uncategorised' }}
+                                    </p>
+                                </div>
+                                <span class="nums shrink-0 text-sm text-slate-600">
+                                    {{ $product->priceLabel() }}
+                                </span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
             </section>
         </div>
     </div>

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureCurrentBusiness;
 use App\Http\Middleware\SetCurrentBusiness;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,6 +20,11 @@ return Application::configure(basePath: dirname(__DIR__))
          */
         $middleware->web(append: [
             SetCurrentBusiness::class,
+        ]);
+
+        // Route alias for screens that need a business to exist.
+        $middleware->alias([
+            'business' => EnsureCurrentBusiness::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

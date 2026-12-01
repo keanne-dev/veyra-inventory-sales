@@ -45,5 +45,8 @@ class DatabaseSeeder extends Seeder
         $business->members()->syncWithoutDetaching([
             $owner->getKey() => ['role' => Role::Owner->value],
         ]);
+
+        // A believable catalogue, so every screen has something real in it.
+        $this->call(DemoCatalogueSeeder::class);
     }
 }

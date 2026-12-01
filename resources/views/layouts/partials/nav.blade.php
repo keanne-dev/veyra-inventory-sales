@@ -14,8 +14,8 @@
         [
             'title' => 'Inventory',
             'items' => [
-                ['label' => 'Products', 'icon' => 'products', 'route' => null],
-                ['label' => 'Categories', 'icon' => 'categories', 'route' => null],
+                ['label' => 'Products', 'icon' => 'products', 'route' => 'products.index'],
+                ['label' => 'Categories', 'icon' => 'categories', 'route' => 'categories.index'],
                 ['label' => 'Stock movements', 'icon' => 'stock', 'route' => null],
             ],
         ],

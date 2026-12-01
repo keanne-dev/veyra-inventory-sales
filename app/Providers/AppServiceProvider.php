@@ -13,12 +13,11 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         /*
-         * One instance per request, resolved by the SetCurrentBusiness
-         * middleware and read by the tenant global scope. A singleton is the
-         * whole point: if each caller got its own copy, the scope could read a
-         * different business than the controller just set.
+         * `scoped`, not `singleton`: one instance per request, but flushed
+         * between requests by long-lived workers (Octane). A plain singleton
+         * would let one tenant leak into the next request in that setup.
          */
-        $this->app->singleton(CurrentBusiness::class);
+        $this->app->scoped(CurrentBusiness::class);
     }
 
     /**

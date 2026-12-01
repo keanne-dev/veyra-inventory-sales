@@ -2,6 +2,7 @@
     'variant' => 'primary',
     'size' => 'md',
     'type' => 'button',
+    'href' => null,
 ])
 
 @php
@@ -27,28 +28,45 @@
         'sm' => 'h-9 px-3 text-sm',
         'md' => 'h-11 px-4 text-sm',
     ];
+
+    $classes = "{$base} {$variants[$variant]} {$sizes[$size]}";
+
+    /*
+     * Navigation actions ("New product") must be real links so they support
+     * middle-click, Ctrl+click and open-in-new-tab. Passing `href` swaps the
+     * element to an <a> while keeping identical styling.
+     */
+    $tag = $href ? 'a' : 'button';
 @endphp
 
-<button
-    type="{{ $type }}"
-    {{ $attributes->merge(['class' => "$base {$variants[$variant]} {$sizes[$size]}"]) }}
+<{{ $tag }}
+    @if ($href)
+        href="{{ $href }}"
+    @else
+        type="{{ $type }}"
+    @endif
+    {{ $attributes->merge(['class' => $classes]) }}
 >
-    {{--
-        The spinner is rendered up-front and hidden with CSS. Showing it on
-        submit therefore cannot shift the label or change the button width.
-        app.js toggles the `hidden` class and the aria-busy state.
-    --}}
-    <svg
-        data-button-spinner
-        class="hidden h-4 w-4 animate-spin"
-        viewBox="0 0 24 24"
-        fill="none"
-        aria-hidden="true"
-        focusable="false"
-    >
-        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
-        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4Z" />
-    </svg>
+    @unless ($href)
+        {{--
+            The spinner is rendered up-front and hidden with CSS. Showing it on
+            submit therefore cannot shift the label or change the button width.
+            app.js toggles the `hidden` class and the aria-busy state.
+        --}}
+        <svg
+            data-button-spinner
+            class="hidden h-4 w-4 animate-spin"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+            focusable="false"
+        >
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v4a4 4 0 0 0-4 4H4Z" />
+        </svg>
 
-    <span data-button-label>{{ $slot }}</span>
-</button>
+        <span data-button-label>{{ $slot }}</span>
+    @else
+        {{ $slot }}
+    @endunless
+</{{ $tag }}>

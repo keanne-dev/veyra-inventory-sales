@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\Business;
+use App\Models\Category;
+use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -99,5 +101,24 @@ class BusinessMembershipTest extends TestCase
 
         $this->assertSame(Role::Owner, $business->roleOf($demo));
         $this->assertSame('PHP', $business->currency);
+
+        // The seeded catalogue is what makes the demo worth opening: enough
+        // products to paginate, spread across several categories.
+        $this->assertGreaterThanOrEqual(60, Product::withoutTenancy()->where('business_id', $business->id)->count());
+        $this->assertGreaterThanOrEqual(6, Category::withoutTenancy()->where('business_id', $business->id)->count());
+
+        // Prices are stored as centavos, never pesos-as-floats.
+        $price = Product::withoutTenancy()->where('sku', 'RICE-JAS-5K')->value('price_minor');
+        $this->assertSame(27900, $price);
+    }
+
+    public function test_seeding_twice_does_not_duplicate_the_catalogue(): void
+    {
+        $this->seed();
+
+        $first = Product::withoutTenancy()->count();
+        $this->seed();
+
+        $this->assertSame($first, Product::withoutTenancy()->count());
     }
 }

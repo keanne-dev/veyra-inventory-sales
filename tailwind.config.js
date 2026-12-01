@@ -17,6 +17,15 @@ export default {
         './resources/views/**/*.blade.php',
     ],
 
+    /*
+     * The app is deliberately light-only. Tailwind's default `darkMode: 'media'`
+     * would let `dark:` classes inside framework views (e.g. the default
+     * pagination) turn black on a dark-mode operating system, while every
+     * Veyra screen stays light. Opting into class-based dark mode means dark
+     * styles only apply when something explicitly adds the class.
+     */
+    darkMode: 'class',
+
     theme: {
         extend: {
             /**
