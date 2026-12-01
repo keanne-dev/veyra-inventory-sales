@@ -15,12 +15,20 @@ stock and sales — and the numbers that come out of them.
 It is built as a realistic, production-minded portfolio project: real auth,
 a documented data model, tests, and an accessible interface.
 
+## Screenshots
+
+| Dashboard | Profile & settings |
+| --- | --- |
+| ![Dashboard](docs/screenshots/dashboard.jpg) | ![Profile & settings](docs/screenshots/settings.jpg) |
+
 ## Features
 
 ### Available
 
-- Email/password authentication, password reset, profile management
+- Email/password authentication, password reset, email verification plumbing
 - Responsive app shell (desktop sidebar, mobile navigation)
+- Profile & settings: name, email, password change, password-gated account deletion
+- Branded error pages (401, 403, 404, 419, 429, 500, 503)
 - Accessible component layer (focus management, live regions, 44px targets)
 - Seeded demo account for instant exploration
 
@@ -84,7 +92,11 @@ Created by `DatabaseSeeder`. The sign-in screen also offers a one-click
   table makes history and reporting correct by construction.
 - **Accessibility is part of the build**: one global `:focus-visible` ring,
   skip links, polite live regions, reduced-motion support and contrast-checked
-  colours. The sign-in screen scores 100 on Lighthouse accessibility.
+  colours. The sign-in and settings screens both score 100 on Lighthouse
+  accessibility.
+- **App screens use native semantics where they exist** — the destructive
+  "delete account" flow is a `<details>` disclosure with a password check, not
+  a JS modal, so it works without JavaScript and needs no focus trap.
 - **Multi-business from the start** — every domain table will hang off a
   `business_id`, so tenant scoping is never bolted on later.
 
@@ -93,6 +105,7 @@ Created by `DatabaseSeeder`. The sign-in screen also offers a one-click
 - [x] Laravel scaffold, auth, database
 - [x] Design tokens and accessible component layer
 - [x] App shell and redesigned sign-in
+- [x] Profile & settings, branded error pages
 - [ ] Products and categories
 - [ ] Stock ledger
 - [ ] Sales and dashboard

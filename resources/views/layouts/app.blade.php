@@ -115,8 +115,34 @@
 
             {{-- tabindex="-1" lets the skip link move focus here. --}}
             <main id="main-content" tabindex="-1" class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-                @if (session('status'))
-                    <x-auth-session-status :status="session('status')" class="mb-6" />
+                @php
+                    /*
+                     * Controllers redirect with short status keys
+                     * ("profile-updated"). Those keys are stable for tests but
+                     * are not sentences, so they are translated to readable
+                     * copy here.
+                     *
+                     * Profile and password changes render their own inline
+                     * confirmation next to the button that caused them, so the
+                     * banner is suppressed for those keys — otherwise the same
+                     * message would be announced twice by screen readers.
+                     */
+                    $statusMessages = [
+                        'profile-updated' => 'Your profile has been updated.',
+                        'password-updated' => 'Your password has been updated.',
+                        'verification-link-sent' => 'A new verification link has been sent to your email address.',
+                    ];
+
+                    $inlineStatuses = ['profile-updated', 'password-updated'];
+
+                    $status = session('status');
+                    $status = in_array($status, $inlineStatuses, true)
+                        ? null
+                        : ($status ? ($statusMessages[$status] ?? $status) : null);
+                @endphp
+
+                @if ($status)
+                    <x-auth-session-status :status="$status" class="mb-6" />
                 @endif
 
                 {{ $slot }}
