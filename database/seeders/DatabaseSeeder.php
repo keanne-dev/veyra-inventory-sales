@@ -2,22 +2,25 @@
 
 namespace Database\Seeders;
 
+use App\Enums\Role;
+use App\Models\Business;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed a single demo account so the app is immediately explorable.
+     * Seed one explorable workspace: a demo account that owns a demo business.
      *
-     * `updateOrCreate` makes the seeder idempotent: running it twice resets
-     * the demo password instead of failing on a duplicate email.
+     * Everything is `updateOrCreate` / `syncWithoutDetaching`, so running the
+     * seeder twice resets the demo password and ensures membership without
+     * failing on duplicate keys or detaching other members.
      *
      * Credentials: demo@veyra.app / password
      */
     public function run(): void
     {
-        User::updateOrCreate(
+        $owner = User::updateOrCreate(
             ['email' => 'demo@veyra.app'],
             [
                 'name' => 'Demo Owner',
@@ -25,5 +28,22 @@ class DatabaseSeeder extends Seeder
                 'email_verified_at' => now(),
             ],
         );
+
+        $business = Business::updateOrCreate(
+            ['slug' => 'demo-store'],
+            [
+                'name' => 'Demo Store',
+                'currency' => 'PHP',
+                'timezone' => 'Asia/Manila',
+            ],
+        );
+
+        /*
+         * The demo account is the owner, so every future screen (team, settings,
+         * destructive actions) is reachable when exploring the app.
+         */
+        $business->members()->syncWithoutDetaching([
+            $owner->getKey() => ['role' => Role::Owner->value],
+        ]);
     }
 }

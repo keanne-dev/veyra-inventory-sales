@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\SetCurrentBusiness;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -11,7 +12,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        /*
+         * Resolve the tenant once per web request. Appended (not prepended) so
+         * it runs after StartSession — the session guard gives us the user, and
+         * our resolution is remembered in the session for the next request.
+         */
+        $middleware->web(append: [
+            SetCurrentBusiness::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

@@ -26,6 +26,8 @@ a documented data model, tests, and an accessible interface.
 ### Available
 
 - Email/password authentication, password reset, email verification plumbing
+- Multi-tenant from the root: businesses, membership and owner/manager/staff roles
+- Tenant-scoped queries that fail closed, with a documented [data model](docs/erd.md)
 - Responsive app shell (desktop sidebar, mobile navigation)
 - Profile & settings: name, email, password change, password-gated account deletion
 - Branded error pages (401, 403, 404, 419, 429, 500, 503)
@@ -34,7 +36,7 @@ a documented data model, tests, and an accessible interface.
 
 ### Planned
 
-- [ ] Businesses with owner/manager/staff roles
+- [ ] Business creation and switching in the UI
 - [ ] Categories and products (SKU, barcode, cost, price, reorder level)
 - [ ] Append-only stock ledger with adjustments and history
 - [ ] Sales entry with automatic stock deduction and voiding
@@ -97,8 +99,10 @@ Created by `DatabaseSeeder`. The sign-in screen also offers a one-click
 - **App screens use native semantics where they exist** — the destructive
   "delete account" flow is a `<details>` disclosure with a password check, not
   a JS modal, so it works without JavaScript and needs no focus trap.
-- **Multi-business from the start** — every domain table will hang off a
-  `business_id`, so tenant scoping is never bolted on later.
+- **Multi-business from the start** — every domain table hangs off a
+  `business_id`, and a global scope restricts queries to the current business.
+  It fails closed: no context returns no rows, rather than everything. See
+  [docs/erd.md](docs/erd.md).
 
 ## Roadmap
 
@@ -106,6 +110,7 @@ Created by `DatabaseSeeder`. The sign-in screen also offers a one-click
 - [x] Design tokens and accessible component layer
 - [x] App shell and redesigned sign-in
 - [x] Profile & settings, branded error pages
+- [x] Businesses, membership and tenant scoping
 - [ ] Products and categories
 - [ ] Stock ledger
 - [ ] Sales and dashboard

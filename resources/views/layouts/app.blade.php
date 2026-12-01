@@ -32,6 +32,9 @@
     @php
         $user = auth()->user();
 
+        // The tenant for this request (null before a business exists).
+        $businessName = $user?->currentBusiness()?->name;
+
         // Two-letter avatar fallback derived from the user's name.
         $initials = collect(explode(' ', trim($user->name ?? 'Veyra')))
             ->filter()
@@ -55,8 +58,9 @@
                     <x-application-logo class="h-9 w-9 text-brand-500" />
                     <span class="flex flex-col leading-tight">
                         <span translate="no" class="text-base font-semibold text-white">Veyra</span>
-                        <span class="text-[11px] font-medium uppercase tracking-wider text-slate-400">
-                            Inventory &amp; sales
+                        {{-- The tenant name keeps multi-business users oriented. --}}
+                        <span class="max-w-[9.5rem] truncate text-[11px] font-medium uppercase tracking-wider text-slate-400">
+                            {{ $businessName ?? 'Inventory & sales' }}
                         </span>
                     </span>
                 </a>
