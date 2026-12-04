@@ -3,8 +3,7 @@
 > Inventory & sales management for small businesses.
 
 **Status: early development.** The core loop is complete: catalogue, stock ledger,
-and sales with automatic stock deduction and voiding. Suppliers, purchasing and
-reporting are next.
+sales, and a supplier directory. Purchase receiving and reporting are next.
 
 ![Veyra sign-in screen](docs/screenshots/login.jpg)
 
@@ -30,6 +29,10 @@ a documented data model, tests, and an accessible interface.
 | --- | --- |
 | ![Record a sale](docs/screenshots/sale-create.jpg) | ![Sale receipt](docs/screenshots/sale.jpg) |
 
+| Suppliers | Categories |
+| --- | --- |
+| ![Suppliers](docs/screenshots/suppliers.jpg) | ![Categories](docs/screenshots/categories.jpg) |
+
 ## Features
 
 ### Available
@@ -46,19 +49,21 @@ a documented data model, tests, and an accessible interface.
 - Receipts snapshot the product name, SKU, price and unit cost at the moment of sale
 - Voiding restores stock through reversing ledger entries and keeps the original sale visible
 - Today's revenue and sale count on the dashboard, in the business's timezone
+- Supplier directory: contact person, email, phone, address, notes and active/inactive
+- Supplier search and status filters that live in the URL, like the product list
 - Categories per business, with product counts and safe deletion
 - Search and category filters that live in the URL (shareable, back/forward friendly)
-- Role-aware UI: staff record sales and browse the catalogue; managers and owners reshape it and void sales
+- Role-aware UI: staff record sales and browse the catalogue; managers and owners manage products, suppliers and voids
 - Responsive app shell (desktop sidebar, mobile navigation)
 - Profile & settings: name, email, password change, password-gated account deletion
 - Branded error pages (401, 403, 404, 419, 429, 500, 503)
 - Accessible component layer (focus management, live regions, 44px targets)
-- Seeded demo account with a 76-product catalogue and a day of trading
+- Seeded demo account with a 76-product catalogue, seven suppliers and a day of trading
 
 ### Planned
 
 - [ ] Creating additional businesses and switching between them
-- [ ] Suppliers and purchase receiving
+- [ ] Purchase receiving from suppliers
 - [ ] Reports (revenue, profit, top products, stock valuation)
 
 ## Tech stack
@@ -116,9 +121,9 @@ Created by `DatabaseSeeder`. The sign-in screen also offers a one-click
   edited or deleted; a mistake is corrected with an opposite movement, keeping
   both in the audit trail. Concurrent changes lock the product row, and stock
   can never go below zero.
-- **SKUs are permanent identifiers.** The unique index includes soft-deleted
-  products, so removing a product never lets a later one silently inherit its
-  receipts.
+- **SKUs and supplier names are permanent identifiers.** The unique indexes
+  include soft-deleted rows, so removing a product or supplier never lets a
+  later one silently inherit its receipts or purchase history.
 - **A sale is money, the ledger is stock, and one transaction binds them.**
   Checkout writes the sale, its line snapshots and one stock movement per line
   inside a single database transaction. If any line is short, nothing is written
@@ -129,8 +134,8 @@ Created by `DatabaseSeeder`. The sign-in screen also offers a one-click
   leaving both the mistake and the correction in the audit trail.
 - **Accessibility is part of the build**: one global `:focus-visible` ring,
   skip links, polite live regions, reduced-motion support and contrast-checked
-  colours. The sign-in, settings, product, stock and sales screens score 100 on
-  Lighthouse accessibility.
+  colours. The dashboard, sign-in, settings, product, stock, sales and supplier
+  screens score 100 on Lighthouse accessibility.
 - **App screens use native semantics where they exist** — the destructive
   "delete account" flow is a `<details>` disclosure with a password check, not
   a JS modal, so it works without JavaScript and needs no focus trap.
@@ -150,7 +155,8 @@ Created by `DatabaseSeeder`. The sign-in screen also offers a one-click
 - [x] Products and categories
 - [x] Append-only stock ledger with low-stock reporting
 - [x] Sales, receipts and voiding with automatic stock deduction
-- [ ] Suppliers and purchases
+- [x] Supplier directory
+- [ ] Purchase receiving
 - [ ] Reports and CSV export
 
 ## License

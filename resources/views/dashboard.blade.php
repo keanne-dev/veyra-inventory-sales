@@ -12,6 +12,7 @@
      */
     $productCount = $business ? App\Models\Product::query()->count() : 0;
     $categoryCount = $business ? App\Models\Category::query()->count() : 0;
+    $supplierCount = $business ? App\Models\Supplier::query()->count() : 0;
     $currency = $business?->currency ?? 'PHP';
 
     /*
@@ -110,15 +111,16 @@
                 <dl class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     @foreach ($metrics as $metric)
                         <div class="card p-5">
-                            <div class="flex items-start justify-between gap-3">
-                                <dt class="text-sm font-medium text-slate-500">{{ $metric['label'] }}</dt>
+                            {{-- dt carries the icon so the group stays a valid dt/dd pair. --}}
+                            <dt class="flex items-start justify-between gap-3 text-sm font-medium text-slate-500">
+                                <span>{{ $metric['label'] }}</span>
                                 <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500" aria-hidden="true">
                                     <x-icon :name="$metric['icon']" class="h-4 w-4" />
                                 </span>
-                            </div>
+                            </dt>
                             {{-- nums: tabular figures so numbers align across cards. --}}
                             <dd class="nums mt-3 text-2xl font-semibold tracking-tight text-slate-900">{{ $metric['value'] }}</dd>
-                            <p class="mt-1 text-xs text-slate-500">{{ $metric['hint'] }}</p>
+                            <dd class="mt-1 text-xs text-slate-500">{{ $metric['hint'] }}</dd>
                         </div>
                     @endforeach
                 </dl>
@@ -149,13 +151,14 @@
             <section class="card p-6 lg:col-span-3" aria-labelledby="setup-heading">
                 <h2 id="setup-heading" class="text-base font-semibold text-slate-900">Getting started</h2>
                 <p class="mt-1 text-sm text-slate-500">
-                    Three steps to turn an empty workspace into a working inventory system.
+                    Four steps to turn an empty workspace into a working inventory system.
                 </p>
 
                 <ol class="mt-5 space-y-4">
                     @foreach ([
                         ['title' => 'Create your business profile', 'body' => 'Set the business name, currency and timezone.', 'done' => $business !== null, 'next' => $business === null, 'href' => 'business.create'],
                         ['title' => 'Add products and categories', 'body' => 'Import your catalogue or add items one at a time.', 'done' => $productCount > 0, 'next' => $business !== null && $productCount === 0, 'href' => 'products.create'],
+                        ['title' => 'Add your suppliers', 'body' => 'Keep the businesses you buy from in one directory.', 'done' => $supplierCount > 0, 'next' => $business !== null && $supplierCount === 0, 'href' => 'suppliers.create'],
                         ['title' => 'Record your first sale', 'body' => 'Stock levels update automatically on every sale.', 'done' => $saleCount > 0, 'next' => $business !== null && $productCount > 0 && $saleCount === 0, 'href' => 'sales.create'],
                     ] as $index => $step)
                         <li class="flex gap-3">

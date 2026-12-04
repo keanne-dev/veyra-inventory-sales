@@ -13,6 +13,7 @@ erDiagram
 
     businesses ||--o{ categories : "owns"
     businesses ||--o{ products : "owns"
+    businesses ||--o{ suppliers : "owns"
     categories ||--o{ products : "groups"
     products ||--o{ stock_movements : "is changed by"
     users ||--o{ stock_movements : "records"
@@ -71,6 +72,21 @@ erDiagram
         bigint price_minor
         bigint cost_minor
         int reorder_level
+        boolean is_active
+        timestamp deleted_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    suppliers {
+        bigint id PK
+        bigint business_id FK
+        string name
+        string contact_name
+        string email
+        string phone
+        string address
+        text notes
         boolean is_active
         timestamp deleted_at
         timestamp created_at
@@ -187,19 +203,27 @@ positive `sale_void` movement per line. Revenue queries exclude voided sales;
 the history queries do not. Correcting a sale therefore leaves three traceable
 facts: what was sold, that it was undone, and what happened to the stock.
 
+**Suppliers are a directory, not a transaction.**
+`suppliers` holds who the business buys from and how to reach them. It carries
+no money or stock: those belong to purchase records, which will reference a
+supplier by id. The `is_active` flag lets a supplier drop out of new purchases
+without rewriting history, and a soft delete removes it from the directory while
+leaving past purchases intact. Names are unique per business, and that unique
+index includes soft-deleted rows so a removed name cannot be silently reused.
+
 **Money is integer minor units.**
 `price_minor` / `cost_minor` hold centavos: ₱1,250.00 is `125000`. Floats
 cannot represent 0.10 exactly, and the error compounds the moment you sum a
 month of sales.
 
-**Deletes are soft, and SKUs stay reserved.**
-A deleted product may still be referenced by past sales, so `deleted_at` keeps
-the row. Because the unique index includes soft-deleted rows, a removed SKU
-can never be silently reused by a different product.
+**Deletes are soft, and identifiers stay reserved.**
+A deleted product may still be referenced by past sales, and a deleted supplier
+by past purchases, so `deleted_at` keeps the row. Because the unique indexes
+include soft-deleted rows, a removed SKU or supplier name can never be silently
+reused by a different record.
 
 ## What comes next
 
 | Table | Purpose |
 | --- | --- |
-| `suppliers` | Who products are bought from |
-| `purchases` / `purchase_items` | Receiving stock |
+| `purchases` / `purchase_items` | Receiving stock, linked to a supplier |
