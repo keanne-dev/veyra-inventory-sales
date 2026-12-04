@@ -22,6 +22,26 @@
         ? App\Models\Product::query()->where('is_active', true)->lowStock()->count()
         : 0;
 
+    /*
+     * Today's takings, in the business's timezone rather than the server's.
+     * Voided sales are excluded from revenue; the rows themselves stay.
+     */
+    $timezone = $business?->timezone ?? config('app.timezone');
+    $localNow = now($timezone);
+    $dayStartUtc = $localNow->copy()->startOfDay()->utc();
+    $dayEndUtc = $localNow->copy()->endOfDay()->utc();
+
+    $todaySales = $business
+        ? App\Models\Sale::query()
+            ->whereNull('voided_at')
+            ->whereBetween('sold_at', [$dayStartUtc, $dayEndUtc])
+            ->get(['total_minor'])
+        : collect();
+
+    $revenueToday = (int) $todaySales->sum('total_minor');
+    $salesTodayCount = $todaySales->count();
+    $saleCount = $business ? App\Models\Sale::query()->count() : 0;
+
     // Five most recent products, for the panel beside the checklist.
     $recentProducts = $business
         ? App\Models\Product::query()->with(['category', 'business'])->latest()->take(5)->get()
@@ -43,9 +63,9 @@
                     @endif
                 </p>
             </div>
-            {{-- Locale-aware date; no hand-built "Nov 30" strings. --}}
+            {{-- Locale-aware date in the business's timezone; no hand-built strings. --}}
             <p class="text-sm text-slate-500">
-                <time datetime="{{ now()->toDateString() }}">{{ now()->isoFormat('dddd, D MMMM Y') }}</time>
+                <time datetime="{{ $localNow->toDateString() }}">{{ $localNow->isoFormat('dddd, D MMMM Y') }}</time>
             </p>
         </div>
     </x-slot>
@@ -61,8 +81,20 @@
 
                 @php
                     $metrics = [
-                        ['label' => 'Revenue today', 'value' => App\Support\Money::format(0, $currency), 'hint' => 'No sales recorded yet', 'icon' => 'trend-up'],
-                        ['label' => 'Sales today', 'value' => '0', 'hint' => 'Sales arrive with the till', 'icon' => 'sales'],
+                        [
+                            'label' => 'Revenue today',
+                            'value' => App\Support\Money::format($revenueToday, $currency),
+                            'hint' => $salesTodayCount === 0
+                                ? 'No sales recorded yet'
+                                : trans_choice(':count sale today|:count sales today', $salesTodayCount, ['count' => $salesTodayCount]),
+                            'icon' => 'trend-up',
+                        ],
+                        [
+                            'label' => 'Sales today',
+                            'value' => (string) $salesTodayCount,
+                            'hint' => $salesTodayCount === 0 ? 'Record one from the till' : 'Recorded at the till',
+                            'icon' => 'sales',
+                        ],
                         ['label' => 'Products', 'value' => (string) $productCount, 'hint' => $categoryCount === 1 ? 'Across 1 category' : "Across {$categoryCount} categories", 'icon' => 'products'],
                         [
                             'label' => 'Low stock',
@@ -122,9 +154,9 @@
 
                 <ol class="mt-5 space-y-4">
                     @foreach ([
-                        ['title' => 'Create your business profile', 'body' => 'Set the business name, currency and timezone.', 'done' => $business !== null, 'next' => $business === null],
-                        ['title' => 'Add products and categories', 'body' => 'Import your catalogue or add items one at a time.', 'done' => $productCount > 0, 'next' => $business !== null && $productCount === 0],
-                        ['title' => 'Record your first sale', 'body' => 'Stock levels update automatically on every sale.', 'done' => false, 'next' => false],
+                        ['title' => 'Create your business profile', 'body' => 'Set the business name, currency and timezone.', 'done' => $business !== null, 'next' => $business === null, 'href' => 'business.create'],
+                        ['title' => 'Add products and categories', 'body' => 'Import your catalogue or add items one at a time.', 'done' => $productCount > 0, 'next' => $business !== null && $productCount === 0, 'href' => 'products.create'],
+                        ['title' => 'Record your first sale', 'body' => 'Stock levels update automatically on every sale.', 'done' => $saleCount > 0, 'next' => $business !== null && $productCount > 0 && $saleCount === 0, 'href' => 'sales.create'],
                     ] as $index => $step)
                         <li class="flex gap-3">
                             <span @class([
@@ -144,16 +176,9 @@
                             </div>
                             @if ($step['done'])
                                 <x-badge variant="success" class="ms-auto self-start">Done</x-badge>
-                            @elseif ($step['next'] && $business === null)
-                                <a
-                                    href="{{ route('business.create') }}"
-                                    class="ms-auto self-start rounded text-sm font-medium text-brand-700 underline-offset-4 hover:text-brand-800 hover:underline"
-                                >
-                                    Start
-                                </a>
                             @elseif ($step['next'])
                                 <a
-                                    href="{{ route('products.create') }}"
+                                    href="{{ route($step['href']) }}"
                                     class="ms-auto self-start rounded text-sm font-medium text-brand-700 underline-offset-4 hover:text-brand-800 hover:underline"
                                 >
                                     Start

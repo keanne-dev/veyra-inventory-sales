@@ -148,7 +148,7 @@
                                     </p>
                                     <p class="mt-0.5 text-xs text-slate-500">
                                         <time datetime="{{ $movement->created_at->toIso8601String() }}">
-                                            {{ $movement->created_at->isoFormat('D MMM Y, HH:mm') }}
+                                            {{ $movement->created_at->timezone($product->business->timezone)->isoFormat('D MMM Y, HH:mm') }}
                                         </time>
                                         · {{ $movement->user?->name ?? 'System' }}
                                     </p>

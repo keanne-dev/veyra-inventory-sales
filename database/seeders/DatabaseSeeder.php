@@ -48,5 +48,8 @@ class DatabaseSeeder extends Seeder
 
         // A believable catalogue, so every screen has something real in it.
         $this->call(DemoCatalogueSeeder::class);
+
+        // A day of trading, written through the real sale path.
+        $this->call(DemoSalesSeeder::class);
     }
 }

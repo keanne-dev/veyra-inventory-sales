@@ -17,6 +17,11 @@ erDiagram
     products ||--o{ stock_movements : "is changed by"
     users ||--o{ stock_movements : "records"
 
+    businesses ||--o{ sales : "owns"
+    users ||--o{ sales : "records"
+    sales ||--|{ sale_items : "contains"
+    products |o--o{ sale_items : "is snapshotted in"
+
     users {
         bigint id PK
         string name
@@ -82,6 +87,34 @@ erDiagram
         string note
         timestamp created_at
     }
+
+    sales {
+        bigint id PK
+        bigint business_id FK
+        bigint user_id FK
+        datetime sold_at
+        bigint subtotal_minor
+        bigint discount_minor
+        bigint total_minor
+        string note
+        timestamp voided_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    sale_items {
+        bigint id PK
+        bigint sale_id FK
+        bigint product_id FK
+        string product_name
+        string sku
+        int quantity
+        bigint unit_price_minor
+        bigint unit_cost_minor
+        bigint line_total_minor
+        timestamp created_at
+        timestamp updated_at
+    }
 ```
 
 ## Why this shape
@@ -137,6 +170,23 @@ Low stock is a query, not stored state: an active product whose on-hand count is
 at or below its reorder level, where a reorder level above zero was set. A level
 of zero means "not tracked" rather than "always low".
 
+**A sale is a money record; the ledger is the stock record.**
+`sales` and `sale_items` deliberately do not contain a quantity column that the
+ledger would have to agree with. The two sides are written in one transaction:
+sale rows, line snapshots, then one negative movement per line. If any line is
+short of stock, the transaction rolls back and no half-sale survives.
+
+`sale_items` copies `product_name`, `sku`, `unit_price_minor` and
+`unit_cost_minor` rather than joining to the product for them. Those are
+snapshots: renaming or repricing a product must not rewrite a past receipt or
+its profit. The line total and the sale totals are stored for the same reason.
+
+**Voiding replaces deletion.**
+A sale keeps its row and its items. `voided_at` marks it, and the ledger gains a
+positive `sale_void` movement per line. Revenue queries exclude voided sales;
+the history queries do not. Correcting a sale therefore leaves three traceable
+facts: what was sold, that it was undone, and what happened to the stock.
+
 **Money is integer minor units.**
 `price_minor` / `cost_minor` hold centavos: ₱1,250.00 is `125000`. Floats
 cannot represent 0.10 exactly, and the error compounds the moment you sum a
@@ -153,4 +203,3 @@ can never be silently reused by a different product.
 | --- | --- |
 | `suppliers` | Who products are bought from |
 | `purchases` / `purchase_items` | Receiving stock |
-| `sales` / `sale_items` | Sales, with stock deducted in the same transaction |

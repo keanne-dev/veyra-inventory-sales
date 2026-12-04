@@ -6,6 +6,7 @@ use App\Enums\StockMovementType;
 use App\Http\Requests\StockMovementRequest;
 use App\Models\Product;
 use App\Models\StockMovement;
+use App\Support\CurrentBusiness;
 use App\Support\StockLedger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,6 +39,7 @@ class StockMovementController extends Controller
             'movements' => $movements,
             'types' => StockMovementType::cases(),
             'selectedType' => $request->string('type')->toString(),
+            'timezone' => app(CurrentBusiness::class)->get()?->timezone ?? config('app.timezone'),
         ]);
     }
 

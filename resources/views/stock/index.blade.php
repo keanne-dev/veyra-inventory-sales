@@ -7,6 +7,7 @@
         App\Enums\StockMovementType::Receipt => 'success',
         App\Enums\StockMovementType::Adjustment => 'warning',
         App\Enums\StockMovementType::Sale => 'info',
+        App\Enums\StockMovementType::SaleVoid => 'danger',
     };
 @endphp
 
@@ -91,8 +92,8 @@
                                 <tr class="transition-colors duration-150 hover:bg-slate-50/70">
                                     <td class="whitespace-nowrap px-4 py-3 text-slate-600">
                                         <time datetime="{{ $movement->created_at->toIso8601String() }}">
-                                            {{ $movement->created_at->isoFormat('D MMM Y') }}
-                                            <span class="block text-xs text-slate-500">{{ $movement->created_at->format('H:i') }}</span>
+                                            {{ $movement->created_at->timezone($timezone)->isoFormat('D MMM Y') }}
+                                            <span class="block text-xs text-slate-500">{{ $movement->created_at->timezone($timezone)->format('H:i') }}</span>
                                         </time>
                                     </td>
 

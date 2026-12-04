@@ -22,7 +22,7 @@
         [
             'title' => 'Commerce',
             'items' => [
-                ['label' => 'Sales', 'icon' => 'sales', 'route' => null],
+                ['label' => 'Sales', 'icon' => 'sales', 'route' => 'sales.index'],
                 ['label' => 'Suppliers', 'icon' => 'suppliers', 'route' => null],
             ],
         ],

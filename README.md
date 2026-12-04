@@ -2,8 +2,9 @@
 
 > Inventory & sales management for small businesses.
 
-**Status: early development.** Milestone 2 (multi-tenancy + product catalogue) is
-complete. Stock, sales and reporting are next.
+**Status: early development.** The core loop is complete: catalogue, stock ledger,
+and sales with automatic stock deduction and voiding. Suppliers, purchasing and
+reporting are next.
 
 ![Veyra sign-in screen](docs/screenshots/login.jpg)
 
@@ -21,9 +22,13 @@ a documented data model, tests, and an accessible interface.
 | --- | --- |
 | ![Dashboard](docs/screenshots/dashboard.jpg) | ![Products](docs/screenshots/products.jpg) |
 
-| Stock ledger | Categories |
+| Stock ledger | Sales |
 | --- | --- |
-| ![Stock ledger](docs/screenshots/stock.jpg) | ![Categories](docs/screenshots/categories.jpg) |
+| ![Stock ledger](docs/screenshots/stock.jpg) | ![Sales](docs/screenshots/sales.jpg) |
+
+| Record a sale | Sale receipt |
+| --- | --- |
+| ![Record a sale](docs/screenshots/sale-create.jpg) | ![Sale receipt](docs/screenshots/sale.jpg) |
 
 ## Features
 
@@ -36,19 +41,23 @@ a documented data model, tests, and an accessible interface.
 - Product catalogue: SKU, barcode, cost, price, reorder level, active/inactive
 - Append-only stock ledger: receive and adjust, with full movement history
 - On-hand stock derived from the ledger (never a cached column) and a low-stock count on the dashboard
+- Sales at the till: pick products and quantities, with totals computed on the server
+- Stock is deducted in the same transaction as the sale; a short line rolls the whole sale back
+- Receipts snapshot the product name, SKU, price and unit cost at the moment of sale
+- Voiding restores stock through reversing ledger entries and keeps the original sale visible
+- Today's revenue and sale count on the dashboard, in the business's timezone
 - Categories per business, with product counts and safe deletion
 - Search and category filters that live in the URL (shareable, back/forward friendly)
-- Role-aware UI: staff can browse the catalogue, managers and owners can change it
+- Role-aware UI: staff record sales and browse the catalogue; managers and owners reshape it and void sales
 - Responsive app shell (desktop sidebar, mobile navigation)
 - Profile & settings: name, email, password change, password-gated account deletion
 - Branded error pages (401, 403, 404, 419, 429, 500, 503)
 - Accessible component layer (focus management, live regions, 44px targets)
-- Seeded demo account with a 76-product catalogue for instant exploration
+- Seeded demo account with a 76-product catalogue and a day of trading
 
 ### Planned
 
 - [ ] Creating additional businesses and switching between them
-- [ ] Sales entry with automatic stock deduction and voiding
 - [ ] Suppliers and purchase receiving
 - [ ] Reports (revenue, profit, top products, stock valuation)
 
@@ -110,9 +119,17 @@ Created by `DatabaseSeeder`. The sign-in screen also offers a one-click
 - **SKUs are permanent identifiers.** The unique index includes soft-deleted
   products, so removing a product never lets a later one silently inherit its
   receipts.
+- **A sale is money, the ledger is stock, and one transaction binds them.**
+  Checkout writes the sale, its line snapshots and one stock movement per line
+  inside a single database transaction. If any line is short, nothing is written
+  — there is no sale without its stock, and no stock without its sale. Receipts
+  copy the name, SKU, price and unit cost they were sold at, so repricing a
+  product tomorrow never rewrites yesterday's profit. A sale is never edited or
+  deleted: voiding stamps `voided_at` and writes positive reversing movements,
+  leaving both the mistake and the correction in the audit trail.
 - **Accessibility is part of the build**: one global `:focus-visible` ring,
   skip links, polite live regions, reduced-motion support and contrast-checked
-  colours. The sign-in, settings, product and stock screens score 100 on
+  colours. The sign-in, settings, product, stock and sales screens score 100 on
   Lighthouse accessibility.
 - **App screens use native semantics where they exist** — the destructive
   "delete account" flow is a `<details>` disclosure with a password check, not
@@ -132,10 +149,9 @@ Created by `DatabaseSeeder`. The sign-in screen also offers a one-click
 - [x] Business onboarding for new accounts
 - [x] Products and categories
 - [x] Append-only stock ledger with low-stock reporting
-- [ ] Sales and dashboard
+- [x] Sales, receipts and voiding with automatic stock deduction
 - [ ] Suppliers and purchases
 - [ ] Reports and CSV export
-- [ ] Feature tests for sales invariants
 
 ## License
 

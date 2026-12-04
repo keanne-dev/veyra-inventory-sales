@@ -17,8 +17,11 @@ enum StockMovementType: string
     /** A correction: damage, shrinkage, recount, stock-take. */
     case Adjustment = 'adjustment';
 
-    /** Stock leaving because it was sold. Added with the sales feature. */
+    /** Stock leaving because it was sold. */
     case Sale = 'sale';
+
+    /** Stock returning because a sale was voided. */
+    case SaleVoid = 'sale_void';
 
     public function label(): string
     {
@@ -26,6 +29,7 @@ enum StockMovementType: string
             self::Receipt => 'Received',
             self::Adjustment => 'Adjustment',
             self::Sale => 'Sale',
+            self::SaleVoid => 'Sale voided',
         };
     }
 }

@@ -4,6 +4,7 @@ use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SaleController;
 use App\Http\Controllers\StockMovementController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,7 +27,7 @@ Route::get('/dashboard', function () {
  * a business yet, so every controller below can assume a tenant exists.
  * Authorization (which role may do what) is handled by policies.
  */
-/* 
+/*
  * Onboarding. Kept outside the `business` middleware group: it is the screen
  * that creates the business every other domain route requires.
  */
@@ -41,6 +42,13 @@ Route::middleware(['auth', 'verified', 'business'])->group(function () {
     // The stock ledger. Movements are created, never updated or deleted.
     Route::get('/stock', [StockMovementController::class, 'index'])->name('stock.index');
     Route::post('/products/{product}/stock', [StockMovementController::class, 'store'])->name('stock.store');
+
+    // Sales. No update route: a sale is voided, which writes a reversal.
+    Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');
+    Route::get('/sales/create', [SaleController::class, 'create'])->name('sales.create');
+    Route::post('/sales', [SaleController::class, 'store'])->name('sales.store');
+    Route::get('/sales/{sale}', [SaleController::class, 'show'])->name('sales.show');
+    Route::post('/sales/{sale}/void', [SaleController::class, 'void'])->name('sales.void');
 
     Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
     Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
