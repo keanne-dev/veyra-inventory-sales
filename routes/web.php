@@ -6,6 +6,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\StockMovementController;
+use App\Http\Controllers\SupplierController;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -53,6 +54,9 @@ Route::middleware(['auth', 'verified', 'business'])->group(function () {
     Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
     Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');
     Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+
+    // Suppliers. Deletes are soft, so purchase history keeps its source.
+    Route::resource('suppliers', SupplierController::class)->except(['show']);
 });
 
 Route::middleware('auth')->group(function () {
