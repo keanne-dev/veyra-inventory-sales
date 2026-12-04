@@ -23,6 +23,12 @@ erDiagram
     sales ||--|{ sale_items : "contains"
     products |o--o{ sale_items : "is snapshotted in"
 
+    businesses ||--o{ purchases : "owns"
+    suppliers |o--o{ purchases : "supplies"
+    users ||--o{ purchases : "receives"
+    purchases ||--|{ purchase_items : "contains"
+    products |o--o{ purchase_items : "is snapshotted in"
+
     users {
         bigint id PK
         string name
@@ -131,6 +137,33 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+
+    purchases {
+        bigint id PK
+        bigint business_id FK
+        bigint supplier_id FK
+        bigint user_id FK
+        string supplier_name
+        datetime received_at
+        bigint total_minor
+        string note
+        timestamp voided_at
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    purchase_items {
+        bigint id PK
+        bigint purchase_id FK
+        bigint product_id FK
+        string product_name
+        string sku
+        int quantity
+        bigint unit_cost_minor
+        bigint line_total_minor
+        timestamp created_at
+        timestamp updated_at
+    }
 ```
 
 ## Why this shape
@@ -149,10 +182,10 @@ They are properties of the shop. A person running two shops in different
 countries gets the right currency on each.
 
 **Every tenant table carries `business_id`.**
-Products, categories, suppliers, sales and stock movements are all children of
-a business. A global scope (`App\Models\Scopes\BusinessScope`) restricts every
-query to the current business and fails closed when no business is resolved,
-so a missing context returns nothing rather than everything.
+Products, categories, suppliers, purchases, sales and stock movements are all
+children of a business. A global scope (`App\Models\Scopes\BusinessScope`)
+restricts every query to the current business and fails closed when no business
+is resolved, so a missing context returns nothing rather than everything.
 
 **Creating a business makes you its owner, atomically.**
 The business row and the owner membership are written in one transaction
@@ -205,11 +238,24 @@ facts: what was sold, that it was undone, and what happened to the stock.
 
 **Suppliers are a directory, not a transaction.**
 `suppliers` holds who the business buys from and how to reach them. It carries
-no money or stock: those belong to purchase records, which will reference a
-supplier by id. The `is_active` flag lets a supplier drop out of new purchases
-without rewriting history, and a soft delete removes it from the directory while
-leaving past purchases intact. Names are unique per business, and that unique
-index includes soft-deleted rows so a removed name cannot be silently reused.
+no money or stock: those belong to purchase records, which reference a supplier
+by id. The `is_active` flag lets a supplier drop out of new purchases without
+rewriting history, and a soft delete removes it from the directory while leaving
+past purchases intact. Names are unique per business, and that unique index
+includes soft-deleted rows so a removed name cannot be silently reused.
+
+**Purchases are the mirror of sales.**
+Receiving a purchase writes three things in one transaction: the purchase and
+its line snapshots, one positive `receipt` movement per line, and the product's
+`cost_minor` updated to the latest price paid. `purchase_items` copies the
+product name, SKU and unit cost, so a later rename or price change does not
+rewrite what that delivery cost. `purchases.supplier_name` is snapshotted for
+the same reason; `supplier_id` is nullable so hard-deleting a supplier never
+takes the receipt with it.
+
+Voiding a purchase is allowed only while the received units are still on hand.
+The reversal writes `purchase_void` movements, and a delivery whose stock has
+already been sold keeps its record rather than forcing stock negative.
 
 **Money is integer minor units.**
 `price_minor` / `cost_minor` hold centavos: ₱1,250.00 is `125000`. Floats
@@ -224,6 +270,6 @@ reused by a different record.
 
 ## What comes next
 
-| Table | Purpose |
-| --- | --- |
-| `purchases` / `purchase_items` | Receiving stock, linked to a supplier |
+Business switching needs no new table: `business_user` already supports a person
+belonging to several businesses. After that, reports and CSV export read from the
+tables above: revenue, margin, top products, stock valuation and purchase spend.

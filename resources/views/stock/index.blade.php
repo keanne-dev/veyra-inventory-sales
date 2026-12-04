@@ -8,6 +8,7 @@
         App\Enums\StockMovementType::Adjustment => 'warning',
         App\Enums\StockMovementType::Sale => 'info',
         App\Enums\StockMovementType::SaleVoid => 'danger',
+        App\Enums\StockMovementType::PurchaseVoid => 'danger',
     };
 @endphp
 
@@ -64,7 +65,7 @@
             <x-empty-state
                 icon="stock"
                 title="No stock movements yet"
-                description="Receive stock from a product's page and the history will appear here."
+                description="Receive a purchase or record stock from a product's page and the history will appear here."
             >
                 <x-slot name="action">
                     <x-button :href="route('products.index')" size="sm">Go to products</x-button>

@@ -13,6 +13,7 @@
     $productCount = $business ? App\Models\Product::query()->count() : 0;
     $categoryCount = $business ? App\Models\Category::query()->count() : 0;
     $supplierCount = $business ? App\Models\Supplier::query()->count() : 0;
+    $purchaseCount = $business ? App\Models\Purchase::query()->count() : 0;
     $currency = $business?->currency ?? 'PHP';
 
     /*
@@ -151,7 +152,7 @@
             <section class="card p-6 lg:col-span-3" aria-labelledby="setup-heading">
                 <h2 id="setup-heading" class="text-base font-semibold text-slate-900">Getting started</h2>
                 <p class="mt-1 text-sm text-slate-500">
-                    Four steps to turn an empty workspace into a working inventory system.
+                    Five steps to turn an empty workspace into a working inventory system.
                 </p>
 
                 <ol class="mt-5 space-y-4">
@@ -159,6 +160,7 @@
                         ['title' => 'Create your business profile', 'body' => 'Set the business name, currency and timezone.', 'done' => $business !== null, 'next' => $business === null, 'href' => 'business.create'],
                         ['title' => 'Add products and categories', 'body' => 'Import your catalogue or add items one at a time.', 'done' => $productCount > 0, 'next' => $business !== null && $productCount === 0, 'href' => 'products.create'],
                         ['title' => 'Add your suppliers', 'body' => 'Keep the businesses you buy from in one directory.', 'done' => $supplierCount > 0, 'next' => $business !== null && $supplierCount === 0, 'href' => 'suppliers.create'],
+                        ['title' => 'Receive your first purchase', 'body' => 'Stock and product costs update together.', 'done' => $purchaseCount > 0, 'next' => $business !== null && $supplierCount > 0 && $purchaseCount === 0, 'href' => 'purchases.create'],
                         ['title' => 'Record your first sale', 'body' => 'Stock levels update automatically on every sale.', 'done' => $saleCount > 0, 'next' => $business !== null && $productCount > 0 && $saleCount === 0, 'href' => 'sales.create'],
                     ] as $index => $step)
                         <li class="flex gap-3">
