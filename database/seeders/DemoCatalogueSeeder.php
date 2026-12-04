@@ -2,9 +2,11 @@
 
 namespace Database\Seeders;
 
+use App\Enums\StockMovementType;
 use App\Models\Business;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\StockMovement;
 use App\Support\CurrentBusiness;
 use App\Support\Money;
 use Illuminate\Database\Seeder;
@@ -153,7 +155,7 @@ class DemoCatalogueSeeder extends Seeder
             );
 
             foreach ($items as [$name, $sku, $cost, $price, $reorder]) {
-                Product::updateOrCreate(
+                $product = Product::updateOrCreate(
                     ['sku' => $sku],
                     [
                         'category_id' => $category->getKey(),
@@ -170,6 +172,30 @@ class DemoCatalogueSeeder extends Seeder
                         'is_active' => $position % 10 !== 9,
                     ],
                 );
+
+                /*
+                 * Opening stock is a single ledger receipt, written only when
+                 * the product has no history yet. That keeps the seeder
+                 * idempotent without ever updating or deleting a movement.
+                 *
+                 * Roughly one product in six deliberately starts below its
+                 * reorder level, so the low-stock view has something real to
+                 * show instead of a permanently empty state.
+                 */
+                if ($product->stockMovements()->doesntExist()) {
+                    $opening = $position % 6 === 4
+                        ? max(1, intdiv($reorder, 3))
+                        : $reorder * 3 + 5;
+
+                    StockMovement::create([
+                        'business_id' => $business->getKey(),
+                        'product_id' => $product->getKey(),
+                        'user_id' => null, // Opening balances have no human actor.
+                        'type' => StockMovementType::Receipt,
+                        'quantity' => $opening,
+                        'note' => 'Opening stock',
+                    ]);
+                }
 
                 $position++;
             }

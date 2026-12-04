@@ -28,6 +28,8 @@ class ProductController extends Controller
             // `business` is eager loaded because priceLabel() formats money in
             // the tenant's currency; without it every row lazy loads the same one.
             ->with(['category', 'business'])
+            // One aggregate for on-hand stock instead of a query per row.
+            ->withStock()
             ->search($request->string('q')->toString())
             ->when(
                 $request->filled('category'),
@@ -75,6 +77,12 @@ class ProductController extends Controller
         return view('products.edit', [
             'product' => $product,
             'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
+            'onHand' => $product->onHand(),
+            'recentMovements' => $product->stockMovements()
+                ->with('user')
+                ->latest('id')
+                ->take(8)
+                ->get(),
         ]);
     }
 

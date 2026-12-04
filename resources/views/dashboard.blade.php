@@ -14,6 +14,14 @@
     $categoryCount = $business ? App\Models\Category::query()->count() : 0;
     $currency = $business?->currency ?? 'PHP';
 
+    /*
+     * Low stock is derived from the ledger, never cached. Inactive products are
+     * excluded: there is no point restocking something that is not for sale.
+     */
+    $lowStockCount = $business
+        ? App\Models\Product::query()->where('is_active', true)->lowStock()->count()
+        : 0;
+
     // Five most recent products, for the panel beside the checklist.
     $recentProducts = $business
         ? App\Models\Product::query()->with(['category', 'business'])->latest()->take(5)->get()
@@ -56,7 +64,14 @@
                         ['label' => 'Revenue today', 'value' => App\Support\Money::format(0, $currency), 'hint' => 'No sales recorded yet', 'icon' => 'trend-up'],
                         ['label' => 'Sales today', 'value' => '0', 'hint' => 'Sales arrive with the till', 'icon' => 'sales'],
                         ['label' => 'Products', 'value' => (string) $productCount, 'hint' => $categoryCount === 1 ? 'Across 1 category' : "Across {$categoryCount} categories", 'icon' => 'products'],
-                        ['label' => 'Low stock', 'value' => '0', 'hint' => 'Needs the stock ledger', 'icon' => 'alert'],
+                        [
+                            'label' => 'Low stock',
+                            'value' => (string) $lowStockCount,
+                            'hint' => $lowStockCount === 0
+                                ? 'All active products are above their reorder level'
+                                : 'At or below the reorder level',
+                            'icon' => 'alert',
+                        ],
                     ];
                 @endphp
 

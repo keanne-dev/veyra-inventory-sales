@@ -14,6 +14,8 @@ erDiagram
     businesses ||--o{ categories : "owns"
     businesses ||--o{ products : "owns"
     categories ||--o{ products : "groups"
+    products ||--o{ stock_movements : "is changed by"
+    users ||--o{ stock_movements : "records"
 
     users {
         bigint id PK
@@ -69,6 +71,17 @@ erDiagram
         timestamp created_at
         timestamp updated_at
     }
+
+    stock_movements {
+        bigint id PK
+        bigint business_id FK
+        bigint product_id FK
+        bigint user_id FK
+        string type
+        int quantity
+        string note
+        timestamp created_at
+    }
 ```
 
 ## Why this shape
@@ -107,9 +120,22 @@ Two shops may both have a "Beverages" category or the SKU `LAMP-001`. The
 unique indexes are `(business_id, name)` and `(business_id, sku)`.
 
 **Products have no quantity column.**
-Stock is an append-only ledger. A cached quantity can disagree with its
-history; a derived one cannot. The cost of deriving it is an aggregate on the
-list page, which is the right trade for correctness.
+Stock is an append-only ledger (`stock_movements`). A cached quantity can
+disagree with its history; a derived one cannot. On-hand is therefore
+`sum(quantity)` across a product's movements, and the list page loads it as one
+correlated aggregate rather than a query per row.
+
+`quantity` is **signed**: a receipt is positive, a shrinkage adjustment
+negative. That removes the direction column that would otherwise have to agree
+with the sign, and makes the sum the answer by definition. A movement cannot be
+updated or deleted, so corrections are opposite movements — both the mistake
+and the fix stay in the audit trail. Writes go through `App\Support\StockLedger`,
+which locks the product row to serialise concurrent changes and refuses to let
+stock fall below zero.
+
+Low stock is a query, not stored state: an active product whose on-hand count is
+at or below its reorder level, where a reorder level above zero was set. A level
+of zero means "not tracked" rather than "always low".
 
 **Money is integer minor units.**
 `price_minor` / `cost_minor` hold centavos: ₱1,250.00 is `125000`. Floats
@@ -125,7 +151,6 @@ can never be silently reused by a different product.
 
 | Table | Purpose |
 | --- | --- |
-| `stock_movements` | Append-only ledger of every quantity change |
 | `suppliers` | Who products are bought from |
 | `purchases` / `purchase_items` | Receiving stock |
 | `sales` / `sale_items` | Sales, with stock deducted in the same transaction |

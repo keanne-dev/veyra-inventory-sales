@@ -21,9 +21,9 @@ a documented data model, tests, and an accessible interface.
 | --- | --- |
 | ![Dashboard](docs/screenshots/dashboard.jpg) | ![Products](docs/screenshots/products.jpg) |
 
-| Categories | Profile & settings |
+| Stock ledger | Categories |
 | --- | --- |
-| ![Categories](docs/screenshots/categories.jpg) | ![Profile & settings](docs/screenshots/settings.jpg) |
+| ![Stock ledger](docs/screenshots/stock.jpg) | ![Categories](docs/screenshots/categories.jpg) |
 
 ## Features
 
@@ -34,6 +34,8 @@ a documented data model, tests, and an accessible interface.
 - Business onboarding: a new account names its business, picks currency and timezone, and becomes its owner
 - Tenant-scoped queries that fail closed, with a documented [data model](docs/erd.md)
 - Product catalogue: SKU, barcode, cost, price, reorder level, active/inactive
+- Append-only stock ledger: receive and adjust, with full movement history
+- On-hand stock derived from the ledger (never a cached column) and a low-stock count on the dashboard
 - Categories per business, with product counts and safe deletion
 - Search and category filters that live in the URL (shareable, back/forward friendly)
 - Role-aware UI: staff can browse the catalogue, managers and owners can change it
@@ -46,10 +48,9 @@ a documented data model, tests, and an accessible interface.
 ### Planned
 
 - [ ] Creating additional businesses and switching between them
-- [ ] Append-only stock ledger with adjustments and history
 - [ ] Sales entry with automatic stock deduction and voiding
 - [ ] Suppliers and purchase receiving
-- [ ] Dashboard and reports (revenue, profit, low stock, top products)
+- [ ] Reports (revenue, profit, top products, stock valuation)
 
 ## Tech stack
 
@@ -99,16 +100,20 @@ Created by `DatabaseSeeder`. The sign-in screen also offers a one-click
 
 - **Money is stored in minor units** (integer centavos), never floats, and
   parsed with string arithmetic (`App\Support\Money`) so `0.29` cannot become 28.
-- **Stock will be a ledger, not a column** — an append-only `stock_movements`
+- **Stock is a ledger, not a column** — an append-only `stock_movements`
   table makes history and reporting correct by construction. That is why
-  `products` deliberately has no quantity column.
+  `products` deliberately has no quantity column: the count is always
+  `sum(quantity)`, so it cannot disagree with its own past. Movements cannot be
+  edited or deleted; a mistake is corrected with an opposite movement, keeping
+  both in the audit trail. Concurrent changes lock the product row, and stock
+  can never go below zero.
 - **SKUs are permanent identifiers.** The unique index includes soft-deleted
   products, so removing a product never lets a later one silently inherit its
   receipts.
 - **Accessibility is part of the build**: one global `:focus-visible` ring,
   skip links, polite live regions, reduced-motion support and contrast-checked
-  colours. The sign-in, settings and product screens score 100 on Lighthouse
-  accessibility.
+  colours. The sign-in, settings, product and stock screens score 100 on
+  Lighthouse accessibility.
 - **App screens use native semantics where they exist** — the destructive
   "delete account" flow is a `<details>` disclosure with a password check, not
   a JS modal, so it works without JavaScript and needs no focus trap.
@@ -126,11 +131,11 @@ Created by `DatabaseSeeder`. The sign-in screen also offers a one-click
 - [x] Businesses, membership and tenant scoping
 - [x] Business onboarding for new accounts
 - [x] Products and categories
-- [ ] Stock ledger
+- [x] Append-only stock ledger with low-stock reporting
 - [ ] Sales and dashboard
 - [ ] Suppliers and purchases
 - [ ] Reports and CSV export
-- [ ] Feature tests for stock/sales invariants
+- [ ] Feature tests for sales invariants
 
 ## License
 

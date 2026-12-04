@@ -16,7 +16,7 @@
             'items' => [
                 ['label' => 'Products', 'icon' => 'products', 'route' => 'products.index'],
                 ['label' => 'Categories', 'icon' => 'categories', 'route' => 'categories.index'],
-                ['label' => 'Stock movements', 'icon' => 'stock', 'route' => null],
+                ['label' => 'Stock movements', 'icon' => 'stock', 'route' => 'stock.index'],
             ],
         ],
         [

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -59,6 +60,73 @@ class Product extends Model
     public function business(): BelongsTo
     {
         return $this->belongsTo(Business::class);
+    }
+
+    /**
+     * Every quantity change for this product, oldest first.
+     *
+     * @return HasMany<StockMovement, $this>
+     */
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
+
+    /**
+     * On-hand quantity, derived from the ledger — never stored.
+     *
+     * When a query used `withStock()`, the aggregate is already loaded as the
+     * `on_hand` attribute and no extra query runs. Otherwise this asks the
+     * ledger directly.
+     */
+    public function onHand(): int
+    {
+        $loaded = $this->getAttribute('on_hand');
+
+        return (int) ($loaded ?? $this->stockMovements()->sum('quantity'));
+    }
+
+    /**
+     * Low stock means "at or below the reorder level", but only when a reorder
+     * level was actually set. Otherwise every product with a level of 0 would
+     * be perpetually low.
+     */
+    public function isLowStock(): bool
+    {
+        return $this->reorder_level > 0 && $this->onHand() <= $this->reorder_level;
+    }
+
+    /**
+     * Eager-load on-hand quantity as a single correlated aggregate instead of
+     * one query per row.
+     */
+    public function scopeWithStock(Builder $query): Builder
+    {
+        return $query->addSelect([
+            'on_hand' => StockMovement::query()
+                ->selectRaw('coalesce(sum(stock_movements.quantity), 0)')
+                ->whereColumn('stock_movements.product_id', 'products.id'),
+        ]);
+    }
+
+    /**
+     * Products at or below their reorder level.
+     *
+     * The correlated subquery is written out rather than reusing withStock()
+     * because HAVING on an alias is not portable across MySQL and SQLite.
+     * Tenant safety comes from the outer query's scope, and the subquery is
+     * tied to the same business as the product it counts.
+     */
+    public function scopeLowStock(Builder $query): Builder
+    {
+        return $query
+            ->where('products.reorder_level', '>', 0)
+            ->whereRaw(
+                '(select coalesce(sum(stock_movements.quantity), 0)
+                    from stock_movements
+                   where stock_movements.product_id = products.id
+                     and stock_movements.business_id = products.business_id) <= products.reorder_level'
+            );
     }
 
     /**

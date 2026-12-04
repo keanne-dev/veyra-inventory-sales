@@ -30,7 +30,7 @@
         </form>
     </div>
 
-    <p class="mt-8 text-center text-xs text-slate-400">
+    <p class="mt-8 text-center text-xs text-slate-500">
         A confirmation link was sent to <span class="font-medium text-slate-600">{{ auth()->user()->email }}</span>.
     </p>
 </x-guest-layout>

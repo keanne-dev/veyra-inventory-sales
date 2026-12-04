@@ -4,6 +4,7 @@ use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\StockMovementController;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -36,6 +37,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 Route::middleware(['auth', 'verified', 'business'])->group(function () {
     Route::resource('products', ProductController::class)->except(['show']);
+
+    // The stock ledger. Movements are created, never updated or deleted.
+    Route::get('/stock', [StockMovementController::class, 'index'])->name('stock.index');
+    Route::post('/products/{product}/stock', [StockMovementController::class, 'store'])->name('stock.store');
 
     Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
     Route::post('/categories', [CategoryController::class, 'store'])->name('categories.store');

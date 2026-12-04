@@ -89,6 +89,8 @@
                             <tr>
                                 <th scope="col" class="px-4 py-3 font-semibold">Product</th>
                                 <th scope="col" class="px-4 py-3 font-semibold">Category</th>
+                                {{-- Stock is derived from the ledger, so it is shown where the product is. --}}
+                                <th scope="col" class="whitespace-nowrap px-4 py-3 text-right font-semibold">On hand</th>
                                 <th scope="col" class="px-4 py-3 text-right font-semibold">Price</th>
                                 {{-- Secondary figures fold away on narrow screens; the row stays scannable. --}}
                                 <th scope="col" class="hidden whitespace-nowrap px-4 py-3 text-right font-semibold xl:table-cell">Cost</th>
@@ -114,6 +116,14 @@
 
                                     <td class="px-4 py-3 text-slate-600">
                                         {{ $product->category?->name ?? '—' }}
+                                    </td>
+
+                                    <td class="nums whitespace-nowrap px-4 py-3 text-right">
+                                        <span class="font-medium text-slate-900">{{ number_format($product->onHand()) }}</span>
+                                        @if ($product->isLowStock())
+                                            {{-- Text, not just colour: the state must be readable without it. --}}
+                                            <span class="block text-xs font-medium text-rose-700">Low</span>
+                                        @endif
                                     </td>
 
                                     <td class="nums whitespace-nowrap px-4 py-3 text-right text-slate-700">
