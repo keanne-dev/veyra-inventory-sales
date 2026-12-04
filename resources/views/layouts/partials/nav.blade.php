@@ -22,6 +22,7 @@
         [
             'title' => 'Commerce',
             'items' => [
+                ['label' => 'Purchases', 'icon' => 'receiving', 'route' => 'purchases.index'],
                 ['label' => 'Sales', 'icon' => 'sales', 'route' => 'sales.index'],
                 ['label' => 'Suppliers', 'icon' => 'suppliers', 'route' => 'suppliers.index'],
             ],
@@ -52,7 +53,8 @@
                             <a
                                 href="{{ route($item['route']) }}"
                                 class="sidebar-link"
-                                @if (request()->routeIs($item['route'])) aria-current="page" @endif
+                                {{-- Match the whole module, so create/edit screens keep their nav item lit. --}}
+                                @if (request()->routeIs($item['route'], explode('.', $item['route'])[0].'.*')) aria-current="page" @endif
                             >
                                 <x-icon :name="$item['icon']" class="h-5 w-5 shrink-0" />
                                 <span class="truncate">{{ $item['label'] }}</span>

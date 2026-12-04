@@ -23,6 +23,9 @@ enum StockMovementType: string
     /** Stock returning because a sale was voided. */
     case SaleVoid = 'sale_void';
 
+    /** Stock leaving because a purchase was voided. */
+    case PurchaseVoid = 'purchase_void';
+
     public function label(): string
     {
         return match ($this) {
@@ -30,6 +33,7 @@ enum StockMovementType: string
             self::Adjustment => 'Adjustment',
             self::Sale => 'Sale',
             self::SaleVoid => 'Sale voided',
+            self::PurchaseVoid => 'Purchase voided',
         };
     }
 }

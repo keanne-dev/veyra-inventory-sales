@@ -3,7 +3,8 @@
 > Inventory & sales management for small businesses.
 
 **Status: early development.** The core loop is complete: catalogue, stock ledger,
-sales, and a supplier directory. Purchase receiving and reporting are next.
+sales, purchase receiving, and a supplier directory. Reporting and business
+switching are next.
 
 ![Veyra sign-in screen](docs/screenshots/login.jpg)
 
@@ -33,6 +34,10 @@ a documented data model, tests, and an accessible interface.
 | --- | --- |
 | ![Suppliers](docs/screenshots/suppliers.jpg) | ![Categories](docs/screenshots/categories.jpg) |
 
+| Purchases | Purchase receipt |
+| --- | --- |
+| ![Purchases](docs/screenshots/purchases.jpg) | ![Purchase receipt](docs/screenshots/purchase.jpg) |
+
 ## Features
 
 ### Available
@@ -51,19 +56,21 @@ a documented data model, tests, and an accessible interface.
 - Today's revenue and sale count on the dashboard, in the business's timezone
 - Supplier directory: contact person, email, phone, address, notes and active/inactive
 - Supplier search and status filters that live in the URL, like the product list
+- Purchase receiving: pick a supplier, enter quantities and unit costs, and stock arrives
+- Product costs update to the latest price paid; receipts snapshot the name, SKU and cost
+- Purchase totals and voiding, with reversing ledger entries and a guard against removing stock that is already sold
 - Categories per business, with product counts and safe deletion
 - Search and category filters that live in the URL (shareable, back/forward friendly)
-- Role-aware UI: staff record sales and browse the catalogue; managers and owners manage products, suppliers and voids
+- Role-aware UI: staff record sales and browse the catalogue; managers and owners manage products, suppliers, purchases and voids
 - Responsive app shell (desktop sidebar, mobile navigation)
 - Profile & settings: name, email, password change, password-gated account deletion
 - Branded error pages (401, 403, 404, 419, 429, 500, 503)
 - Accessible component layer (focus management, live regions, 44px targets)
-- Seeded demo account with a 76-product catalogue, seven suppliers and a day of trading
+- Seeded demo account with a 76-product catalogue, seven suppliers, five deliveries (one voided) and a day of trading
 
 ### Planned
 
 - [ ] Creating additional businesses and switching between them
-- [ ] Purchase receiving from suppliers
 - [ ] Reports (revenue, profit, top products, stock valuation)
 
 ## Tech stack
@@ -132,10 +139,16 @@ Created by `DatabaseSeeder`. The sign-in screen also offers a one-click
   product tomorrow never rewrites yesterday's profit. A sale is never edited or
   deleted: voiding stamps `voided_at` and writes positive reversing movements,
   leaving both the mistake and the correction in the audit trail.
+- **A purchase is the mirror of a sale.** Receiving writes the purchase and its
+  line snapshots, one positive ledger movement per line and the product's new
+  cost inside one transaction. Receipts copy the supplier name and each line's
+  cost, so a later rename or price change never rewrites what the delivery cost.
+  Voiding is only allowed while the received units are still on hand, and its
+  reversal is a ledger movement — never a deletion.
 - **Accessibility is part of the build**: one global `:focus-visible` ring,
   skip links, polite live regions, reduced-motion support and contrast-checked
-  colours. The dashboard, sign-in, settings, product, stock, sales and supplier
-  screens score 100 on Lighthouse accessibility.
+  colours. The dashboard, sign-in, settings, product, stock, sales, supplier and
+  purchase screens score 100 on Lighthouse accessibility.
 - **App screens use native semantics where they exist** — the destructive
   "delete account" flow is a `<details>` disclosure with a password check, not
   a JS modal, so it works without JavaScript and needs no focus trap.
@@ -156,7 +169,7 @@ Created by `DatabaseSeeder`. The sign-in screen also offers a one-click
 - [x] Append-only stock ledger with low-stock reporting
 - [x] Sales, receipts and voiding with automatic stock deduction
 - [x] Supplier directory
-- [ ] Purchase receiving
+- [x] Purchase receiving from suppliers, with cost updates and voiding
 - [ ] Reports and CSV export
 
 ## License

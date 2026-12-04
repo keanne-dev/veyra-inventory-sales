@@ -68,4 +68,19 @@ class Supplier extends Model
                 ->orWhere('suppliers.phone', 'like', $like);
         });
     }
+
+    /**
+     * A one-line summary of how to reach this supplier, used on receipts.
+     * Returns null when nothing is known, so callers can omit the line.
+     */
+    public function contactSummary(): ?string
+    {
+        $parts = array_filter([
+            $this->contact_name,
+            $this->email,
+            $this->phone,
+        ], fn (?string $value) => filled($value));
+
+        return $parts === [] ? null : implode(' · ', $parts);
+    }
 }

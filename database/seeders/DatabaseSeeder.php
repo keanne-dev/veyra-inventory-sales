@@ -52,6 +52,9 @@ class DatabaseSeeder extends Seeder
         // The businesses the demo store buys from.
         $this->call(DemoSuppliersSeeder::class);
 
+        // Deliveries from those suppliers, written through the real receipt path.
+        $this->call(DemoPurchasesSeeder::class);
+
         // A day of trading, written through the real sale path.
         $this->call(DemoSalesSeeder::class);
     }
